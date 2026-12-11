@@ -1256,6 +1256,7 @@ function declineCookies() {
         <span style="display:block;padding:12px 14px 10px;font-size:12px;color:var(--text-soft);border-bottom:1px solid var(--border);" id="user-email-display"></span>
         <button onclick="openSettings()">Account settings</button>
         <a href="#" id="nav-credits-link" onclick="event.preventDefault();document.getElementById('user-dropdown').classList.remove('show');openCreditModal('pricing');">Credits: &pound;0</a>
+        <a href="#" id="nav-invite-link" onclick="event.preventDefault();document.getElementById('user-dropdown').classList.remove('show');openReferralPanel('menu');">Invite a colleague, you both get &pound;10</a>
         <a href="#pricing" id="nav-upgrade-link" onclick="document.getElementById('user-dropdown').classList.remove('show');track('pro_cta_clicked',{source:'nav_dropdown'});startCheckout('pro')">Go Pro &#x2192;</a>
         <button onclick="signOut()">Sign out</button>
       </div>
@@ -1588,14 +1589,6 @@ function declineCookies() {
         <div id="esb-detail" style="font-size:11px;color:var(--text-soft);"></div>
         <div id="esb-upgrade" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:11px;color:var(--text-mid);"></div>
       </div>
-      <!-- Result offer (2026-11-23): the price of this exact site, shown next to the download, for every
-           non-subscriber. Filled by _showResultOffer() after each generation. -->
-      <div id="result-offer" role="region" aria-label="Get this site at full detail" style="display:none;margin-bottom:12px;padding:12px 14px;border-radius:6px;border:1px solid var(--accent-md);background:var(--bg-input);">
-        <div id="ro-title" style="font-size:13px;font-weight:600;color:var(--text);margin-bottom:4px;"></div>
-        <div id="ro-text" style="font-size:11px;line-height:1.6;color:var(--text-mid);margin-bottom:10px;"></div>
-        <button type="button" class="btn-dl" id="ro-site-btn" style="width:100%;margin:0 0 8px;background:var(--accent);color:var(--bg-card);border-color:var(--accent);"></button>
-        <button type="button" id="ro-pro-btn" style="width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--border-md);background:transparent;color:var(--text);font-family:'DM Mono',monospace;font-size:11px;letter-spacing:.02em;cursor:pointer;"></button>
-      </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn-dl" id="download-btn" style="flex:1;">&#x2193; Download CSV</button>
         <button class="btn-dl" id="download-map-btn" style="flex:1;background:var(--bg-input);color:var(--text);border-color:var(--border-md);display:none;">&#x2193; Site map</button>
@@ -1604,6 +1597,7 @@ function declineCookies() {
         <button class="btn-dl" id="download-buildings-btn" onclick="downloadBuildings()"
           style="background:#0d2a3d;color:#7cc4e8;border-color:#4ea0d9;">&#x2193; Download Buildings <span style="font-size:10px;opacity:.75;">(IFC)</span></button>
       </div>
+      <button id="ref-result-line" type="button" onclick="openReferralPanel('result')" style="display:none;width:100%;margin-top:12px;padding:0;border:0;background:none;color:var(--text-soft);font-family:'DM Mono',monospace;font-size:11px;line-height:1.6;text-align:left;cursor:pointer;">Know someone who needs terrain? <span style="color:var(--accent);text-decoration:underline;">Send them &pound;10 in credits</span></button>
     </div>
 
     <!-- 3D preview (small) — demo terrain rotates for all users -->
@@ -2219,6 +2213,7 @@ function declineCookies() {
       <button class="auth-close" onclick="if(_recoveryPending)_finishRecovery('skipped');else closeAuth();">✕</button>
       <h2 id="auth-title">Sign in</h2>
       <p id="auth-subtitle">Access your projects and Pro features.</p>
+      <p id="ref-auth-note" style="display:none;margin:-4px 0 14px;padding:9px 12px;border-radius:6px;border:1px solid var(--accent-md);background:var(--bg-input);font-size:12px;line-height:1.5;color:var(--text);">A colleague sent you &pound;10 in site credits. Sign up to claim them.</p>
       <div id="auth-choices">
       <div class="auth-tabs">
         <button class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign in</button>
@@ -2274,6 +2269,25 @@ function declineCookies() {
         <button class="auth-submit" id="confirmlink-submit" onclick="_continueTokenHashLink()">Continue</button>
         <div class="auth-error" id="confirmlink-error"></div>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ INVITE A COLLEAGUE (referral) ═══ -->
+<div class="auth-overlay" id="ref-overlay" onclick="if(event.target===this)closeReferralPanel();">
+  <div class="auth-modal-wrap">
+    <div class="auth-modal" id="ref-modal" role="dialog" aria-labelledby="ref-title">
+      <button class="auth-close" type="button" onclick="closeReferralPanel()" aria-label="Close">&#x2715;</button>
+      <h2 id="ref-title">Invite a colleague</h2>
+      <p id="ref-sub">You both get &pound;10 in site credits. They get theirs when they sign up, and yours arrives when they finish their first site.</p>
+      <div class="auth-field"><label for="ref-link">Your link</label><input type="text" id="ref-link" readonly value="Loading..." onclick="this.select()"/></div>
+      <button class="auth-submit" id="ref-copy-btn" type="button" onclick="_refCopy()">Copy link</button>
+      <div style="display:flex;gap:8px;margin-top:8px;">
+        <button class="btn-dl" type="button" onclick="_refShareLinkedIn()" style="flex:1;background:var(--bg-input);color:var(--text);border-color:var(--border-md);">Share on LinkedIn</button>
+        <button class="btn-dl" type="button" onclick="_refShareEmail()" style="flex:1;background:var(--bg-input);color:var(--text);border-color:var(--border-md);">Send by email</button>
+      </div>
+      <p id="ref-stats" style="margin:14px 0 0;font-size:12px;color:var(--text-soft);"></p>
+      <div class="auth-error" id="ref-error"></div>
     </div>
   </div>
 </div>
@@ -4307,6 +4321,7 @@ function captureFirstTouch() {
     });
     // Ghost blog appends a bare ?ref= to its outbound CTA links; treat it as the source
     // so it is not silently dropped (captureFirstTouch previously ignored bare ref).
+    if (touch.ref && !touch.utm_source && /^[a-km-np-z2-9]{7}$/.test(touch.ref)) touch.utm_source = 'referral';
     if (touch.ref && !touch.utm_source) touch.utm_source = touch.ref;
     localStorage.setItem(FIRST_TOUCH_KEY, JSON.stringify(touch));
     return touch;
@@ -4546,6 +4561,7 @@ async function handleSession(session) {
   await _loadCredits();
   _creditReturn();
   _resumeCreditCheckout();
+  _refClaim(session); // no-op unless this browser or the sign-up carried a referral code
   if (_currentProfile && (_currentProfile.plan === 'pro' || _currentProfile.plan === 'company')) {
     applyProUI();
     setTimeout(restoreProMemory, 500);
@@ -4677,6 +4693,7 @@ function updateNavUI() {
 // ── Auth Modal ────────────────────────────────────────────────────────────
 function openAuth(mode, context) {
   document.getElementById('auth-overlay').classList.add('show');
+  _refShowAuthNote();
   const titleEl = document.getElementById('auth-title');
   const subEl = document.getElementById('auth-subtitle');
   if (context === 'download') {
@@ -5497,7 +5514,7 @@ async function submitAuth(type) {
     if (password.length < 8) { showErr('Password must be at least 8 characters.'); return; }
     try {
       const { data, error } = await _withTimeout(
-        _sb.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href } }), 12000
+        _sb.auth.signUp({ email, password, options: { emailRedirectTo: window.location.href, data: _refSignupData() } }), 12000
       );
       if (error) { showErr(_authErrMsg(error.message)); return; }
       const pendingPlan = _peekPendingCheckout();
@@ -5764,7 +5781,6 @@ async function _spendCredits() {
 }
 function _afterSiteUnlock() {
   var up = document.getElementById('buildings-upgrade-prompt'); if (up) up.style.display = 'none';
-  try { _hideResultOffer(); } catch (e) {}
   try { _syncDlBtn(); } catch (e) {}
   try { updateExportFormatUI(); } catch (e) {}
   try { checkDrawnAreaWarning(); } catch (e) {}
@@ -5975,6 +5991,147 @@ function _creditToast(msg) {
   document.body.appendChild(bar);
   setTimeout(function(){ bar.remove(); }, 12000);
 }
+// -- Referrals (2026-12-11) -------------------------------------------------
+// A personal link (https://topo-grapher.com/?ref=CODE). The new user gets GBP 10 in credits on
+// sign-up (claim_referral RPC), the referrer gets GBP 10 when that user completes a first site
+// (database trigger on generations). The Ghost blog also adds ?ref= to its links, so only the
+// exact code format counts, and the code is checked before any note is shown.
+var REF_CODE_RE = /^[a-km-np-z2-9]{7}$/;
+var REF_KEY = 'topo_ref';
+var _refCode = null, _refClaimBusy = false;
+function _refPending() {
+  try {
+    var p = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
+    if (p && p.code && Date.now() - (p.ts || 0) < 30 * 86400000) return p;
+    if (p) localStorage.removeItem(REF_KEY);
+  } catch (e) {}
+  return null;
+}
+function _refCapture() {
+  var qs, code;
+  try { qs = new URLSearchParams(window.location.search); code = (qs.get('ref') || '').trim().toLowerCase(); } catch (e) { return; }
+  if (!REF_CODE_RE.test(code)) return; // not a referral code (for example the blog's own ?ref=)
+  try {
+    qs.delete('ref');
+    history.replaceState(null, '', window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash);
+  } catch (e) {}
+  try { localStorage.setItem(REF_KEY, JSON.stringify({ code: code, ts: Date.now() })); } catch (e) {}
+  _sb.rpc('check_referral_code', { p_code: code }).then(function (r) {
+    if (r && !r.error && r.data === true) {
+      try { localStorage.setItem(REF_KEY, JSON.stringify({ code: code, ts: Date.now(), ok: true })); } catch (e) {}
+      track('referral_landing', { code: code });
+      _refShowAuthNote();
+    }
+    else if (r && !r.error && r.data === false) { try { localStorage.removeItem(REF_KEY); } catch (e) {} }
+  }, function () {});
+}
+// Shown inside the sign-in / sign-up modal (the signup and download moments), never as a pop-up.
+function _refShowAuthNote() {
+  var n = document.getElementById('ref-auth-note');
+  var p = _refPending();
+  if (n) n.style.display = (p && p.ok && !_currentUser) ? 'block' : 'none';
+}
+// Sent with an email sign-up, so the claim still works if the confirmation link opens in another browser.
+function _refSignupData() {
+  var p = _refPending();
+  return p ? { ref_code: p.code } : {};
+}
+async function _refClaim(session) {
+  if (_refClaimBusy || !session || !session.user) return;
+  var u = session.user, p = _refPending();
+  var meta = u.user_metadata || {};
+  var code = p ? p.code : (REF_CODE_RE.test(meta.ref_code || '') ? meta.ref_code : null);
+  if (!code) return;
+  var doneKey = 'topo_ref_done_' + u.id;
+  try { if (!p && localStorage.getItem(doneKey)) return; } catch (e) {}
+  if (u.created_at && Date.now() - new Date(u.created_at).getTime() > 48 * 3600000) {
+    try { localStorage.removeItem(REF_KEY); localStorage.setItem(doneKey, '1'); } catch (e) {}
+    return; // existing account: nothing to claim
+  }
+  _refClaimBusy = true;
+  var res = 'error';
+  try {
+    var r = await _sb.rpc('claim_referral', { p_code: code, p_anon_id: getAnonId() });
+    res = r.error ? 'error' : r.data;
+  } catch (e) {}
+  _refClaimBusy = false;
+  // An email account signed in before confirming keeps its link, so the claim can run after confirming.
+  if (res !== 'email_not_confirmed') {
+    try { localStorage.removeItem(REF_KEY); localStorage.setItem(doneKey, '1'); } catch (e) {}
+  }
+  track('referral_claimed', { result: res, code: code, source: 'client' });
+  _refShowAuthNote();
+  if (res === 'ok') {
+    await _loadCredits();
+    try { _updateSitePriceUI(); } catch (e) {}
+    _creditToast('\u00a310 in credits added to your account.');
+  }
+}
+function _refLink() { return _refCode ? 'https://topo-grapher.com/?ref=' + _refCode : ''; }
+async function openReferralPanel(source) {
+  if (!_currentUser) { openAuth('signup'); return; }
+  document.getElementById('ref-overlay').classList.add('show');
+  track('referral_panel_opened', { source: source || 'menu' });
+  var inp = document.getElementById('ref-link'), err = document.getElementById('ref-error');
+  if (err) { err.textContent = ''; err.classList.remove('show'); }
+  if (!_refCode) {
+    try {
+      var r = await _sb.rpc('get_my_referral_code');
+      if (!r.error && r.data) _refCode = r.data;
+    } catch (e) {}
+  }
+  if (inp) inp.value = _refLink() || 'Could not load your link. Try again in a moment.';
+  _refLoadStats();
+}
+function closeReferralPanel() { document.getElementById('ref-overlay').classList.remove('show'); }
+async function _refLoadStats() {
+  var el = document.getElementById('ref-stats');
+  if (!el || !_currentUser) return;
+  try {
+    var r = await _sb.from('referrals').select('status').eq('referrer_id', _currentUser.id);
+    if (r.error) { el.textContent = ''; return; }
+    var rows = r.data || [];
+    var joined = rows.filter(function (x) { return x.status !== 'blocked'; }).length;
+    var earned = rows.filter(function (x) { return x.status === 'rewarded'; }).length * 10;
+    el.textContent = joined === 0 ? 'No colleagues have joined yet.'
+      : joined + (joined === 1 ? ' colleague' : ' colleagues') + ' joined, \u00a3' + earned + ' earned.';
+  } catch (e) { el.textContent = ''; }
+}
+function _refCopy() {
+  var link = _refLink(), btn = document.getElementById('ref-copy-btn');
+  if (!link) return;
+  var done = function () { if (btn) { btn.textContent = 'Copied'; setTimeout(function () { btn.textContent = 'Copy link'; }, 2000); } };
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(done, function () { _refCopyFallback(); done(); });
+    else { _refCopyFallback(); done(); }
+  } catch (e) { _refCopyFallback(); done(); }
+  track('referral_link_copied', {});
+}
+function _refCopyFallback() {
+  var inp = document.getElementById('ref-link');
+  try { inp.focus(); inp.select(); document.execCommand('copy'); } catch (e) {}
+}
+function _refShareLinkedIn() {
+  var link = _refLink(); if (!link) return;
+  track('referral_share_linkedin', {});
+  window.open('https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(link), '_blank', 'noopener');
+}
+function _refShareEmail() {
+  var link = _refLink(); if (!link) return;
+  track('referral_share_email', {});
+  var subject = 'Real site terrain for your models';
+  var body = 'I use Topo-grapher to get real terrain for a site into Revit and other CAD tools. Sign up with my link and you get \u00a310 in site credits:\n\n' + link;
+  window.location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
+// One quiet line under a successful result, once per session, signed-in users only.
+function _refAfterGeneration() {
+  if (!_currentUser) return;
+  try { if (sessionStorage.getItem('topo_ref_prompt')) return; sessionStorage.setItem('topo_ref_prompt', '1'); } catch (e) {}
+  var up = document.getElementById('upgrade-overlay');
+  if (up && up.classList.contains('show')) return;
+  var line = document.getElementById('ref-result-line');
+  if (line) line.style.display = 'block';
+}
 // Live size bar and price next to Generate.
 function _updateSitePriceUI() {
   var navC = document.getElementById('nav-credits-link');
@@ -6006,48 +6163,7 @@ function _updateSitePriceUI() {
   } else {
     note.textContent = paid ? 'Free to generate and view in 3D. You only pay to download.' : '';
   }
-  // Say up front that a paid-size site is a free preview, so the price is no surprise at download.
-  btn.textContent = paid ? 'Generate free 3D preview' : 'Generate Terrain';
-}
-// ── Result offer (2026-11-23) ─────────────────────────────────────────────
-// Since the 31 Oct credits launch nobody met a price before downloading: free-size sites (about 90%
-// of drawn sites) went straight to a free CSV. This card puts the price of this exact site next to
-// the download button for every non-subscriber, with Pro as the alternative.
-function _hideResultOffer() {
-  var el = document.getElementById('result-offer'); if (el) el.style.display = 'none';
-}
-function _showResultOffer(paidSite, degraded) {
-  var el = document.getElementById('result-offer');
-  if (!el) return;
-  if (_isSubscriber() || _siteOwned() || !_siteBbox()) { el.style.display = 'none'; return; }
-  var cost = _siteCostPence(_currentSiteAreaM2()), price = _fmtGBP(cost);
-  var bfLive = Date.now() < Date.parse('2026-11-30T23:59:00Z') && typeof window._bf26OpenPopup === 'function';
-  var title = document.getElementById('ro-title'), text = document.getElementById('ro-text');
-  var siteBtn = document.getElementById('ro-site-btn'), proBtn = document.getElementById('ro-pro-btn');
-  if (paidSite) {
-    title.textContent = 'Preview ready. Download this site for ' + price;
-    text.textContent = 'One payment, no subscription. Every format (CSV, IFC, DXF), finest spacing, buildings and roads. Nothing is charged until you choose.';
-    siteBtn.textContent = 'Get this site for ' + price;
-  } else {
-    title.textContent = 'Your free download is CSV at 12 m spacing';
-    text.textContent = 'Want it as a solid in Revit or ArchiCAD? Get IFC and DXF for this site, plus buildings, for ' + price + '. One payment, no subscription.';
-    siteBtn.textContent = 'Get IFC and DXF for ' + price;
-  }
-  // A degraded result cannot be bought (the degraded note above offers a retry), so only show Pro.
-  siteBtn.style.display = (paidSite && degraded) ? 'none' : '';
-  proBtn.textContent = bfLive ? 'Black Friday: 3 months of Pro for £89, every site' : 'Or go Pro, £39.99/month for every site';
-  siteBtn.onclick = function () {
-    track('result_offer_clicked', { choice: 'site', paid_site: !!paidSite, cost_pence: cost });
-    unlockSiteWithCredits('result_offer');
-  };
-  proBtn.onclick = function () {
-    track('result_offer_clicked', { choice: bfLive ? 'bf26' : 'pro', paid_site: !!paidSite, cost_pence: cost });
-    if (bfLive) { window._bf26OpenPopup('result_offer', 'bf26_3m'); return; }
-    track('pro_cta_clicked', { source: 'result_offer', context: paidSite ? 'paid_site' : 'free_site' });
-    startCheckout('pro', { context: 'result_offer' });
-  };
-  el.style.display = '';
-  track('result_offer_shown', { paid_site: !!paidSite, cost_pence: cost, degraded: !!degraded, bf: bfLive });
+  btn.textContent = 'Generate Terrain';
 }
 function applyProUI() {
   if (!isPro()) return;
@@ -6965,6 +7081,7 @@ async function logGeneration(pName, pointCount, spacing, areaM2, elevSource, csv
       source: elevSource || 'unknown',
       plan: _currentProfile?.plan || 'anon'
     });
+    _refAfterGeneration();
   } catch(e) { console.warn('logGeneration update error:', e); }
   _currentGenerationId = null;
 }
@@ -7513,7 +7630,6 @@ async function _convertImpl() {
   if (!_proceed) { document.getElementById('convert-btn').disabled = false; return; }
   document.getElementById('convert-btn').disabled = true;
   showProgress(true); setProgress(0.02,'Preparing…','Setting up coordinate grid');
-  try { _hideResultOffer(); } catch (e) {}
   try {
     const FREE_MAX_M = 500, FREE_MAX_SPACING = 12;
     const lats = polygonLatLngs.map(p=>p.lat), lons = polygonLatLngs.map(p=>p.lng);
@@ -7721,7 +7837,6 @@ async function _convertImpl() {
     window._previewSig = _chargeSite ? _creditSiteSig() : null;
     window._previewDegraded = !!(_chargeSite && degraded);
     if (_chargeSite) { track('site_previewed', { cost_pence: _siteCostPence(_currentSiteAreaM2()), degraded: !!degraded, plan }); }
-    try { _showResultOffer(_chargeSite, degraded); } catch (e) { console.warn('result offer:', e); }
     if (!_isSubscriber() && !_siteOwned() && !degraded){incrementGenerationsToday();incrementUserGenerationsToday();updateLimitBadge();}
     setSiteContourData(out);
     setProgress(1,'Done - terrain data ready.','');
@@ -11535,6 +11650,7 @@ document.addEventListener('DOMContentLoaded', function() {
   var _poPayload = _firstTouch || { referrer: document.referrer || null };
   try { _poPayload.ua = navigator.userAgent; } catch(e) {}
   track('page_open', _poPayload);
+  _refCapture(); // after page_open, so first-touch attribution still sees the ?ref= link
   initPresence();
   if (window.location.search.includes('upgraded=true')) {
     // Held until auth resolves so the row carries user_id (initAuth runs after this handler;
