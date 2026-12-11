@@ -1256,7 +1256,7 @@ function declineCookies() {
         <span style="display:block;padding:12px 14px 10px;font-size:12px;color:var(--text-soft);border-bottom:1px solid var(--border);" id="user-email-display"></span>
         <button onclick="openSettings()">Account settings</button>
         <a href="#" id="nav-credits-link" onclick="event.preventDefault();document.getElementById('user-dropdown').classList.remove('show');openCreditModal('pricing');">Credits: &pound;0</a>
-        <a href="#" id="nav-invite-link" onclick="event.preventDefault();document.getElementById('user-dropdown').classList.remove('show');openReferralPanel('menu');">Invite a colleague, you both get &pound;10</a>
+        <a href="#" id="nav-invite-link" onclick="event.preventDefault();document.getElementById('user-dropdown').classList.remove('show');openReferralPanel('menu');">Invite a colleague, get &pound;20</a>
         <a href="#pricing" id="nav-upgrade-link" onclick="document.getElementById('user-dropdown').classList.remove('show');track('pro_cta_clicked',{source:'nav_dropdown'});startCheckout('pro')">Go Pro &#x2192;</a>
         <button onclick="signOut()">Sign out</button>
       </div>
@@ -1597,7 +1597,7 @@ function declineCookies() {
         <button class="btn-dl" id="download-buildings-btn" onclick="downloadBuildings()"
           style="background:#0d2a3d;color:#7cc4e8;border-color:#4ea0d9;">&#x2193; Download Buildings <span style="font-size:10px;opacity:.75;">(IFC)</span></button>
       </div>
-      <button id="ref-result-line" type="button" onclick="openReferralPanel('result')" style="display:none;width:100%;margin-top:12px;padding:0;border:0;background:none;color:var(--text-soft);font-family:'DM Mono',monospace;font-size:11px;line-height:1.6;text-align:left;cursor:pointer;">Know someone who needs terrain? <span style="color:var(--accent);text-decoration:underline;">Send them &pound;10 in credits</span></button>
+      <button id="ref-result-line" type="button" onclick="openReferralPanel('result')" style="display:none;width:100%;margin-top:12px;padding:0;border:0;background:none;color:var(--text-soft);font-family:'DM Mono',monospace;font-size:11px;line-height:1.6;text-align:left;cursor:pointer;">Know someone who needs terrain? <span style="color:var(--accent);text-decoration:underline;">Send them &pound;15 in credits</span></button>
     </div>
 
     <!-- 3D preview (small) — demo terrain rotates for all users -->
@@ -2213,7 +2213,7 @@ function declineCookies() {
       <button class="auth-close" onclick="if(_recoveryPending)_finishRecovery('skipped');else closeAuth();">✕</button>
       <h2 id="auth-title">Sign in</h2>
       <p id="auth-subtitle">Access your projects and Pro features.</p>
-      <p id="ref-auth-note" style="display:none;margin:-4px 0 14px;padding:9px 12px;border-radius:6px;border:1px solid var(--accent-md);background:var(--bg-input);font-size:12px;line-height:1.5;color:var(--text);">A colleague sent you &pound;10 in site credits. Sign up to claim them.</p>
+      <p id="ref-auth-note" style="display:none;margin:-4px 0 14px;padding:9px 12px;border-radius:6px;border:1px solid var(--accent-md);background:var(--bg-input);font-size:12px;line-height:1.5;color:var(--text);">A colleague sent you &pound;15 in site credits. Sign up to claim them.</p>
       <div id="auth-choices">
       <div class="auth-tabs">
         <button class="auth-tab active" id="tab-signin" onclick="switchTab('signin')">Sign in</button>
@@ -2279,7 +2279,7 @@ function declineCookies() {
     <div class="auth-modal" id="ref-modal" role="dialog" aria-labelledby="ref-title">
       <button class="auth-close" type="button" onclick="closeReferralPanel()" aria-label="Close">&#x2715;</button>
       <h2 id="ref-title">Invite a colleague</h2>
-      <p id="ref-sub">You both get &pound;10 in site credits. They get theirs when they sign up, and yours arrives when they finish their first site.</p>
+      <p id="ref-sub">They get &pound;15 in site credits when they sign up. You get &pound;20 when they finish their first site, up to &pound;100 in total.</p>
       <div class="auth-field"><label for="ref-link">Your link</label><input type="text" id="ref-link" readonly value="Loading..." onclick="this.select()"/></div>
       <button class="auth-submit" id="ref-copy-btn" type="button" onclick="_refCopy()">Copy link</button>
       <div style="display:flex;gap:8px;margin-top:8px;">
@@ -2287,6 +2287,7 @@ function declineCookies() {
         <button class="btn-dl" type="button" onclick="_refShareEmail()" style="flex:1;background:var(--bg-input);color:var(--text);border-color:var(--border-md);">Send by email</button>
       </div>
       <p id="ref-stats" style="margin:14px 0 0;font-size:12px;color:var(--text-soft);"></p>
+      <p style="margin:8px 0 0;font-size:11px;line-height:1.5;color:var(--text-soft);">Referral credits can only be spent on sites. They have no cash value and can't be refunded or exchanged.</p>
       <div class="auth-error" id="ref-error"></div>
     </div>
   </div>
@@ -5992,9 +5993,9 @@ function _creditToast(msg) {
   setTimeout(function(){ bar.remove(); }, 12000);
 }
 // -- Referrals (2026-12-11) -------------------------------------------------
-// A personal link (https://topo-grapher.com/?ref=CODE). The new user gets GBP 10 in credits on
-// sign-up (claim_referral RPC), the referrer gets GBP 10 when that user completes a first site
-// (database trigger on generations). The Ghost blog also adds ?ref= to its links, so only the
+// A personal link (https://topo-grapher.com/?ref=CODE). The new user gets GBP 15 in credits on
+// sign-up (claim_referral RPC), the referrer gets GBP 20 when that user completes a first site,
+// at most GBP 100 in total (database trigger on generations). Referral credits only buy sites. The Ghost blog also adds ?ref= to its links, so only the
 // exact code format counts, and the code is checked before any note is shown.
 var REF_CODE_RE = /^[a-km-np-z2-9]{7}$/;
 var REF_KEY = 'topo_ref';
@@ -6064,7 +6065,7 @@ async function _refClaim(session) {
   if (res === 'ok') {
     await _loadCredits();
     try { _updateSitePriceUI(); } catch (e) {}
-    _creditToast('\u00a310 in credits added to your account.');
+    _creditToast('\u00a315 in site credits added to your account. Use them on any site.');
   }
 }
 function _refLink() { return _refCode ? 'https://topo-grapher.com/?ref=' + _refCode : ''; }
@@ -6092,9 +6093,10 @@ async function _refLoadStats() {
     if (r.error) { el.textContent = ''; return; }
     var rows = r.data || [];
     var joined = rows.filter(function (x) { return x.status !== 'blocked'; }).length;
-    var earned = rows.filter(function (x) { return x.status === 'rewarded'; }).length * 10;
+    var earned = Math.min(100, rows.filter(function (x) { return x.status === 'rewarded'; }).length * 20);
     el.textContent = joined === 0 ? 'No colleagues have joined yet.'
-      : joined + (joined === 1 ? ' colleague' : ' colleagues') + ' joined, \u00a3' + earned + ' earned.';
+      : joined + (joined === 1 ? ' colleague' : ' colleagues') + ' joined, \u00a3' + earned + ' earned'
+        + (earned >= 100 ? ' (the \u00a3100 maximum).' : '.');
   } catch (e) { el.textContent = ''; }
 }
 function _refCopy() {
@@ -6120,7 +6122,7 @@ function _refShareEmail() {
   var link = _refLink(); if (!link) return;
   track('referral_share_email', {});
   var subject = 'Real site terrain for your models';
-  var body = 'I use Topo-grapher to get real terrain for a site into Revit and other CAD tools. Sign up with my link and you get \u00a310 in site credits:\n\n' + link;
+  var body = 'I use Topo-grapher to get real terrain for a site into Revit and other CAD tools. Sign up with my link and you get \u00a315 in site credits:\n\n' + link;
   window.location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 }
 // One quiet line under a successful result, once per session, signed-in users only.
