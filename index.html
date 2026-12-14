@@ -17,6 +17,10 @@
     // Black Friday 2026 email links (?utm_campaign=bf26_... or ?bf=...) open the offer popup on this
     // page, so phones stay here instead of losing the link on /mobile.html. Delete after 1 Dec 2026.
     if (/[?&](utm_campaign=bf26_|bf=)/.test(q)) return;
+    // Invite links (?invite=1) open the referral panel on this page, which /mobile.html does not have.
+    // A sign-in started from one (Google comes back to /) stays here too, so the panel can open after it.
+    if (/[?&]invite=1(?:&|$)/.test(q)) return;
+    try { if (sessionStorage.getItem('topo_open_invite')) return; } catch (e) {}
     // Phone UA sniff — deliberately excludes iPad (reports desktop UA on iPadOS 13+).
     if (/Mobi|iPhone|iPod|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
       location.replace('/mobile.html');
@@ -2279,7 +2283,7 @@ function declineCookies() {
     <div class="auth-modal" id="ref-modal" role="dialog" aria-labelledby="ref-title">
       <button class="auth-close" type="button" onclick="closeReferralPanel()" aria-label="Close">&#x2715;</button>
       <h2 id="ref-title">Invite a colleague</h2>
-      <p id="ref-sub">They get &pound;15 in site credits when they sign up. You get &pound;20 when they finish their first site, up to &pound;100 in total.</p>
+      <p id="ref-sub">They get &pound;15 in site credits when they sign up. You get &pound;20 when they finish their first site.</p>
       <div class="auth-field"><label for="ref-link">Your link</label><input type="text" id="ref-link" readonly value="Loading..." onclick="this.select()"/></div>
       <button class="auth-submit" id="ref-copy-btn" type="button" onclick="_refCopy()">Copy link</button>
       <div style="display:flex;gap:8px;margin-top:8px;">
@@ -4538,6 +4542,7 @@ async function initAuth() {
     try { await _sb.auth.signOut(); } catch(e2) {}
   }
   _flushSubscriptionCreated(); // no-op unless a ?upgraded=true return is still waiting on auth
+  _inviteAfterAuthInit(); // ?invite=1 link and still signed out once the session is restored: ask to sign in
 }
 
 async function handleSession(session) {
@@ -4650,6 +4655,7 @@ async function handleSession(session) {
       setTimeout(() => startCheckout(resumePlan, { message: _msg, context: resumeCtx, offer: resumeOffer || undefined }), 500);
     }
   }
+  if (!window._checkoutResumeDone) _inviteOpenIfPending(); // ?invite=1 link: signed in now, so show the invite panel
 }
 
 function handleSignOut() {
@@ -4705,6 +4711,10 @@ function openAuth(mode, context) {
     if (titleEl) titleEl.textContent = 'Create your account to pay for this site';
     if (subEl) subEl.textContent = 'Your site stays on the map. Next you choose how to pay.';
     switchTab('signup'); track('signup_prompt_shown', { context: 'credits' });
+  } else if (context === 'invite') {
+    if (titleEl) titleEl.textContent = 'Sign in';
+    if (subEl) subEl.textContent = 'Sign in to get your personal invite link.';
+    switchTab('signin');
   } else if (context === 'checkout') {
     if (titleEl) titleEl.textContent = 'Create your account to continue';
     if (subEl) subEl.textContent = 'Next step is secure payment on Stripe, and you can confirm your email afterwards.';
@@ -6127,12 +6137,58 @@ function _refShareEmail() {
 }
 // One quiet line under a successful result, once per session, signed-in users only.
 function _refAfterGeneration() {
-  if (!_currentUser) return;
+  if (!_currentUser || window._inviteDeepLink) return;
   try { if (sessionStorage.getItem('topo_ref_prompt')) return; sessionStorage.setItem('topo_ref_prompt', '1'); } catch (e) {}
   var up = document.getElementById('upgrade-overlay');
   if (up && up.classList.contains('show')) return;
   var line = document.getElementById('ref-result-line');
   if (line) line.style.display = 'block';
+}
+// -- Invite deep link (2026-12-14) -----------------------------------------
+// ?invite=1 (email CTA) opens the invite panel. The intent is kept in sessionStorage so it survives
+// a sign-in, including the Google redirect, and is acted on only once the session has been restored.
+var INVITE_KEY = 'topo_open_invite';
+var _inviteMem = false; // fallback when sessionStorage is blocked
+window._inviteDeepLink = false; // true for this page load: no other upsell or signup prompt
+function _invitePending() {
+  try {
+    var t = parseInt(sessionStorage.getItem(INVITE_KEY) || '0', 10);
+    if (t && Date.now() - t < 3600000) return true;
+    if (t) sessionStorage.removeItem(INVITE_KEY);
+    return false;
+  } catch (e) { return _inviteMem; }
+}
+function _inviteClear() {
+  _inviteMem = false;
+  try { sessionStorage.removeItem(INVITE_KEY); } catch (e) {}
+}
+function _inviteCapture() {
+  var qs;
+  try { qs = new URLSearchParams(window.location.search); } catch (e) { return; }
+  if (qs.get('invite') === '1') {
+    _inviteMem = true;
+    try { sessionStorage.setItem(INVITE_KEY, String(Date.now())); } catch (e) {}
+    window._inviteDeepLink = true;
+    try {
+      qs.delete('invite'); // other params (utm and so on) stay
+      history.replaceState(null, '', window.location.pathname + (qs.toString() ? '?' + qs.toString() : '') + window.location.hash);
+    } catch (e) {}
+  } else if (_invitePending()) {
+    window._inviteDeepLink = true; // back from a sign-in redirect started on an invite link
+  }
+}
+// Called from handleSession(): the user is signed in, so open the panel once and forget the intent.
+function _inviteOpenIfPending() {
+  if (!_currentUser || !_invitePending()) return;
+  _inviteClear();
+  window._inviteDeepLink = true;
+  try { closeAuth(); } catch (e) {}
+  openReferralPanel('email');
+}
+// Called at the end of initAuth(), after getSession() has resolved.
+function _inviteAfterAuthInit() {
+  if (_currentUser || _recoveryPending || !_invitePending()) return;
+  openAuth('signin', 'invite');
 }
 // Live size bar and price next to Generate.
 function _updateSitePriceUI() {
@@ -6614,7 +6670,7 @@ function _roleLinkToAccount() {
   } catch (e) {}
 }
 function _maybeAskRole(trigger) {
-  if (_roleDone() || window._roleAsked) return;
+  if (_roleDone() || window._roleAsked || window._inviteDeepLink) return;
   if (document.querySelector('.auth-overlay.show')) return;           // never stack on a popup
   if (typeof _checkoutInFlight !== 'undefined' && _checkoutInFlight) return;   // not while heading to Stripe
   window._roleAsked = true;
@@ -7862,7 +7918,7 @@ async function _convertImpl() {
         const _sg = (parseInt(sessionStorage.getItem('topo_sess_gens')||'0',10) || 0) + 1;
         sessionStorage.setItem('topo_sess_gens', _sg);
         const _noNudge = new URLSearchParams(location.search).get('nudge') === '0';
-        if (_sg >= 2 && !_noNudge && !sessionStorage.getItem('topo_upsell_seen')) {
+        if (_sg >= 2 && !_noNudge && !window._inviteDeepLink && !sessionStorage.getItem('topo_upsell_seen')) {
           sessionStorage.setItem('topo_upsell_seen','1');
           setTimeout(()=>{ try { openUpgrade('session'); } catch(e){} }, 1400);
         }
@@ -11653,6 +11709,7 @@ document.addEventListener('DOMContentLoaded', function() {
   try { _poPayload.ua = navigator.userAgent; } catch(e) {}
   track('page_open', _poPayload);
   _refCapture(); // after page_open, so first-touch attribution still sees the ?ref= link
+  _inviteCapture(); // ?invite=1: decided after initAuth() restores the session
   initPresence();
   if (window.location.search.includes('upgraded=true')) {
     // Held until auth resolves so the row carries user_id (initAuth runs after this handler;
